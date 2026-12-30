@@ -1,11 +1,12 @@
 # Gestão Escolar
 
 ![Java](https://img.shields.io/badge/Java-17%2B-orange)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-JDBC-blue)
 ![Status](https://img.shields.io/badge/status-projeto%20de%20estudos-blue)
 
-Sistema de gestão escolar em **Java**, executado no terminal, desenvolvido como projeto de estudos para praticar programação orientada a objetos e lógica de programação.
+Sistema de gestão escolar em **Java**, executado no terminal, com persistência em **PostgreSQL** via **JDBC**.
 
-A aplicação permite cadastrar alunos e funcionários de uma escola, buscar registros, listar a equipe e aplicar regras básicas de negócio, como impedir matrícula e registro funcional duplicados.
+O projeto modela uma escola com alunos, professores, coordenadores, bibliotecários e diretor, usando herança, polimorfismo, encapsulamento e enums. Os dados são salvos em banco de dados relacional, então continuam existindo depois que o programa é fechado.
 
 ## Funcionalidades
 
@@ -14,38 +15,44 @@ A aplicação permite cadastrar alunos e funcionários de uma escola, buscar reg
 - Listar alunos de um curso, ordenados pelo nome
 - Contratar professor
 - Cadastrar coordenador
-- Vincular professores a um coordenador
+- Vincular professor a coordenador
 - Contratar bibliotecário
-- Definir o diretor da escola
+- Definir diretor, encerrando automaticamente o diretor anterior
 - Buscar funcionário pelo registro funcional
 - Listar toda a equipe, identificando o papel de cada pessoa
 - Demitir professor, coordenador, bibliotecário ou diretor
 - Impedir cadastro duplicado de matrícula e de registro funcional
 - Tratar entradas inválidas no terminal, como número, data, gênero e turno fora do formato esperado
 
-## Conceitos aplicados
+## Tecnologias
 
-- **Programação orientada a objetos:** abstração, herança, encapsulamento e polimorfismo
-- Classe abstrata `Pessoa` com o método abstrato `papel()`
-- Validação de dados nos métodos de acesso, como nome vazio e idade negativa
-- `equals()` e `hashCode()` baseados na matrícula do aluno
-- Coleções: `Map` para alunos por matrícula e `List` para a equipe
-- `Optional` para buscas que podem não encontrar resultado
-- Streams com `filter`, `sorted` e `toList`
-- `enum` para gênero e turno
-- `BigDecimal` para salários
-- `LocalDate` e `DateTimeFormatter` para datas no formato `dd/MM/yyyy`
-- Exceções personalizadas para aluno e funcionário não encontrados
-- `record` para agrupar os dados pessoais lidos no terminal
+- Java 17
+- Maven
+- PostgreSQL
+- JDBC
 
 ## Estrutura do projeto
 
 ```text
 Gestao-Escolar/
-├── README.md
-├── .gitignore
+├── database/
+│   └── schema.sql
+├── pom.xml
 └── src/
     └── escola/
+        ├── banco/
+        │   └── ConexaoBanco.java
+        ├── repository/
+        │   ├── AlunoRepository.java
+        │   ├── AlunoRepositoryJdbc.java
+        │   ├── ProfessorRepository.java
+        │   ├── ProfessorRepositoryJdbc.java
+        │   ├── CoordenadorRepository.java
+        │   ├── CoordenadorRepositoryJdbc.java
+        │   ├── BibliotecarioRepository.java
+        │   ├── BibliotecarioRepositoryJdbc.java
+        │   ├── DiretorRepository.java
+        │   └── DiretorRepositoryJdbc.java
         ├── Main.java
         ├── Escola.java
         ├── Pessoa.java
@@ -60,78 +67,64 @@ Gestao-Escolar/
         └── FuncionarioNaoEncontradoException.java
 ```
 
+## Banco de dados
+
+O banco se chama `gestao_escolar`. A modelagem traduz a herança do Java para tabelas:
+
+- `pessoas`: dados comuns de qualquer pessoa
+- `alunos`: dados específicos do aluno
+- `funcionarios`: registro funcional e salário
+- `professores`, `coordenadores`, `bibliotecarios` e `diretores`: dados de cada cargo
+- `coordenador_professores`: tabela de ligação entre coordenadores e professores
+
+O diretor atual é o registro com `data_saida` vazia. Ao definir um novo diretor, o anterior é encerrado com a data de saída, mantendo o histórico. Um índice único parcial garante que exista apenas um diretor ativo por vez.
+
+Para criar as tabelas em um banco vazio, execute o arquivo `database/schema.sql`.
+
 ## Como executar
 
-### Pré-requisito
+### Pré-requisitos
 
 - JDK 17 ou superior
+- Maven
+- PostgreSQL com o banco `gestao_escolar` criado e as tabelas do `database/schema.sql` aplicadas
 
-### Passo a passo
-
-Clone o repositório:
-
-```bash
-git clone https://github.com/kayke7899-cmd/Gestao-Escolar.git
-cd Gestao-Escolar
-```
-
-Compile o projeto:
+Defina a senha do PostgreSQL em variável de ambiente, sem colocar a senha no código:
 
 ```bash
-javac -encoding UTF-8 -d out src/escola/*.java
+read -rsp "Senha do PostgreSQL: " GESTAO_ESCOLAR_DB_PASSWORD
+echo
+export GESTAO_ESCOLAR_DB_PASSWORD
 ```
 
-Execute:
+Compile e execute:
 
 ```bash
-java -cp out escola.Main
+mvn compile
+java -cp "target/classes:$HOME/.m2/repository/org/postgresql/postgresql/42.7.15/postgresql-42.7.15.jar" escola.Main
 ```
 
-O menu principal será exibido no terminal:
+Por padrão, o programa conecta em `jdbc:postgresql://localhost:5432/gestao_escolar` com o usuário `kayke`. Isso pode ser alterado pelas variáveis `GESTAO_ESCOLAR_DB_URL` e `GESTAO_ESCOLAR_DB_USER`.
 
-```text
-========ESCOLA========
-1 - Cadastrar aluno
-2 - Buscar aluno por matrícula
-3 - Listar Alunos de um curso
-4 - Contratar professor
-5 - Cadastrar coordenador
-6 - Vincular professor a coordenador
-7 - Contratar bibliotecário
-8 - Definir diretor
-9 - Buscar funcionário por registro
-10 - Listar equipe
-11 - Demitir funcionário
-0 - Sair
-```
+## Conceitos aplicados
 
-## Regras de negócio
-
-- Não é permitido matricular dois alunos com a mesma matrícula.
-- Não é permitido cadastrar professor, coordenador ou bibliotecário com registro funcional já existente na respectiva função.
-- Um professor não é vinculado duas vezes ao mesmo coordenador.
-- Ao demitir um professor, ele também é removido da lista de professores dos coordenadores.
-- Só é possível demitir o diretor se houver um diretor definido.
+- **Programação orientada a objetos:** abstração, herança, encapsulamento e polimorfismo
+- Classe abstrata `Pessoa` com o método abstrato `papel()`
+- Validação de dados, como nome vazio e idade negativa
+- `equals()` e `hashCode()` baseados na matrícula do aluno e no registro funcional dos funcionários
+- `Optional` para buscas que podem não encontrar resultado
+- `enum` para gênero e turno
+- `BigDecimal` para salários
+- `LocalDate` e `DateTimeFormatter` para datas no formato `dd/MM/yyyy`
+- Exceções personalizadas para aluno e funcionário não encontrados
+- `record` para agrupar os dados pessoais lidos no terminal
+- Repository com interface e implementação JDBC
+- `PreparedStatement` para evitar SQL injection
+- Transações com `commit` e `rollback` ao cadastrar pessoa e cargo juntos
+- Chaves estrangeiras, `UNIQUE`, `CHECK` e `ON DELETE CASCADE` no PostgreSQL
 
 ## Limitações atuais
 
-Este é um projeto de estudos em evolução:
-
-- Os dados ficam apenas em memória e são perdidos ao fechar o programa.
-- Não há banco de dados, interface gráfica ou API.
-- Ainda não há testes automatizados.
-- As validações cobrem os campos principais, mas podem ser ampliadas.
-
-## Próximos passos
-
-- Adicionar testes automatizados das regras de negócio
-- Persistir os dados em arquivo ou banco de dados
-- Separar melhor as responsabilidades entre terminal, regras de negócio e persistência
-- Ampliar as validações de cadastro
-
-## Autor
-
-**Kayke Augusto**
-
-- GitHub: [kayke7899-cmd](https://github.com/kayke7899-cmd)
-- LinkedIn: [Kayke Augusto](https://www.linkedin.com/in/kayke-augusto-473264413/)
+- Interface apenas no terminal, sem API REST
+- Sem testes automatizados ainda
+- Sem edição de dados já cadastrados
