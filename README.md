@@ -123,8 +123,3 @@ Por padrão, o programa conecta em `jdbc:postgresql://localhost:5432/gestao_esco
 - Transações com `commit` e `rollback` ao cadastrar pessoa e cargo juntos
 - Chaves estrangeiras, `UNIQUE`, `CHECK` e `ON DELETE CASCADE` no PostgreSQL
 
-## Limitações atuais
-
-- Interface apenas no terminal, sem API REST
-- Sem testes automatizados ainda
-- Sem edição de dados já cadastrados
