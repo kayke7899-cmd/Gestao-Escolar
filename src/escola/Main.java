@@ -1,5 +1,11 @@
 package escola;
 
+import escola.repository.AlunoRepositoryJdbc;
+import escola.repository.BibliotecarioRepositoryJdbc;
+import escola.repository.CoordenadorRepositoryJdbc;
+import escola.repository.DiretorRepositoryJdbc;
+import escola.repository.ProfessorRepositoryJdbc;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -12,15 +18,19 @@ import java.util.Scanner;
 public class Main {
     private static final Scanner scanner = new Scanner(System.in);
 
-    // Agrupa os dados que toda Pessoa tem, para não repetir as perguntas
     private record DadosPessoa(String nome, int idade, Genero genero, String endereco, String telefone) {
     }
 
     public static void main(String[] args) {
-        Escola escola = new Escola();
+        Escola escola = new Escola(
+                new AlunoRepositoryJdbc(),
+                new ProfessorRepositoryJdbc(),
+                new CoordenadorRepositoryJdbc(),
+                new BibliotecarioRepositoryJdbc(),
+                new DiretorRepositoryJdbc());
         int opcao;
 
-  do {
+        do {
             mostrarMenu();
             opcao = lerInteiro("Opção: ");
 
@@ -41,15 +51,13 @@ public class Main {
                     default -> System.out.println("Opção inválida.");
                 }
             } catch (IllegalArgumentException | IllegalStateException
-                     | FuncionarioNaoEncontradoException | AlunoNaoEncontradoException e) {
+                    | FuncionarioNaoEncontradoException | AlunoNaoEncontradoException e) {
                 System.out.println("Erro: " + e.getMessage());
             }
         } while (opcao != 0);
     }
 
-    //---------Menu-----------
-
-    public static void mostrarMenu(){
+    public static void mostrarMenu() {
         System.out.println("\n========ESCOLA========");
         System.out.println("1 - Cadastrar aluno");
         System.out.println("2 - Buscar aluno por matrícula");
@@ -64,22 +72,23 @@ public class Main {
         System.out.println("11 - Demitir funcionário");
         System.out.println("0 - Sair");
     }
-    //---------Alunos---------
-    private static void cadastrarAluno(Escola escola){
+
+    private static void cadastrarAluno(Escola escola) {
         DadosPessoa d = lerDadosPessoa();
         int matricula = lerInteiro("Matrícula: ");
         String curso = lerTexto("Curso: ");
 
-        escola.matricular(new Aluno(d.nome(), d.idade(), d.genero(), d.endereco(), d.telefone(),matricula, curso));
+        escola.matricular(new Aluno(d.nome(), d.idade(), d.genero(), d.endereco(), d.telefone(), matricula, curso));
         System.out.println("aluno matriculado!");
     }
-    private static void buscarAluno(Escola escola){
+
+    private static void buscarAluno(Escola escola) {
         int matricula = lerInteiro("Matricula: ");
         escola.buscarAlunoPorMatricula(matricula)
-        .ifPresentOrElse(System.out::println,()-> System.out.println("Aluno não encontrado."));
-
+                .ifPresentOrElse(System.out::println, () -> System.out.println("Aluno não encontrado."));
     }
-     private static void listarAlunosPorCurso(Escola escola) {
+
+    private static void listarAlunosPorCurso(Escola escola) {
         String curso = lerTexto("Curso: ");
         List<Aluno> alunos = escola.alunosDoCurso(curso);
         if (alunos.isEmpty()) {
@@ -89,21 +98,19 @@ public class Main {
         }
     }
 
-     // ---------- Funcionários ----------
-
-     public static  void contratarProfessor(Escola escola){
+    public static void contratarProfessor(Escola escola) {
         DadosPessoa d = lerDadosPessoa();
         String disciplina = lerTexto("Disciplina: ");
         BigDecimal salario = lerValor("salário: ");
-        String registro = lerTexto("Registro funcional");
+        String registro = lerTexto("Registro funcional: ");
         Turno turno = lerTurno();
 
         escola.contratar(new Professor(d.nome(), d.idade(), d.genero(), d.endereco(), d.telefone(),
-        disciplina, salario, registro, turno));
+                disciplina, salario, registro, turno));
         System.out.println("Professor contratado!");
-     }
+    }
 
-       private static void cadastrarCoordenador(Escola escola) {
+    private static void cadastrarCoordenador(Escola escola) {
         DadosPessoa d = lerDadosPessoa();
         BigDecimal salario = lerValor("Salário: ");
         LocalDate dataInicio = lerData("Data de início (dd/MM/yyyy): ");
@@ -115,12 +122,13 @@ public class Main {
                 d.telefone(), salario, dataInicio, area, registro, turno));
         System.out.println("Coordenador cadastrado!");
     }
-       private static void vincularProfessor(Escola escola) {
-        Coordenador coordenador = escola.buscarCoordenadorOuFalhar(lerTexto("Registro do coordenador: "));
-        Professor professor = escola.buscarProfessorOuFalhar(lerTexto("Registro do professor: "));
 
-        coordenador.adicionarProfessor(professor);
-        System.out.println(professor.getNome() + " agora é coordenado(a) por " + coordenador.getNome() + ".");
+    private static void vincularProfessor(Escola escola) {
+        String registroCoordenador = lerTexto("Registro do coordenador: ");
+        String registroProfessor = lerTexto("Registro do professor: ");
+
+        escola.vincularProfessor(registroCoordenador, registroProfessor);
+        System.out.println("Professor vinculado ao coordenador.");
     }
 
     private static void contratarBibliotecario(Escola escola) {
@@ -165,8 +173,7 @@ public class Main {
             System.out.println(bibliotecario.get());
             return;
         }
-        Optional<Diretor> diretor = escola.getDiretor() 
-                .filter(d -> d.getRegistroFuncional().equals(registro));
+        Optional<Diretor> diretor = escola.buscarDiretor(registro);
         if (diretor.isPresent()) {
             System.out.println(diretor.get());
             return;
@@ -214,10 +221,9 @@ public class Main {
             default -> System.out.println("Cargo inválido.");
         }
     }
-    // ---------- Leitura de dados ----------
 
-    private static DadosPessoa lerDadosPessoa(){
-         String nome = lerTexto("Nome: ");
+    private static DadosPessoa lerDadosPessoa() {
+        String nome = lerTexto("Nome: ");
         int idade = lerInteiro("Idade: ");
         Genero genero = lerGenero();
         String endereco = lerTexto("Endereço: ");
@@ -225,23 +231,22 @@ public class Main {
         return new DadosPessoa(nome, idade, genero, endereco, telefone);
     }
 
-    private static String lerTexto(String mensagem){
+    private static String lerTexto(String mensagem) {
         System.out.print(mensagem);
         return scanner.nextLine().trim();
     }
 
-    private static int lerInteiro(String mensagem){
+    private static int lerInteiro(String mensagem) {
         while (true) {
-            try{
+            try {
                 return Integer.parseInt(lerTexto(mensagem));
-
-            }catch(NumberFormatException e){
+            } catch (NumberFormatException e) {
                 System.out.println("Digite um número válido");
             }
-            
         }
     }
-       private static BigDecimal lerValor(String mensagem) {
+
+    private static BigDecimal lerValor(String mensagem) {
         while (true) {
             try {
                 return new BigDecimal(lerTexto(mensagem).replace(",", "."));
@@ -251,30 +256,28 @@ public class Main {
         }
     }
 
-    private static LocalDate lerData(String mensagem){
+    private static LocalDate lerData(String mensagem) {
         DateTimeFormatter formato = DateTimeFormatter.ofPattern("dd/MM/yyyy");
         while (true) {
-            try{
-                return  LocalDate.parse(lerTexto(mensagem),formato);
-            }catch(DateTimeParseException e){
+            try {
+                return LocalDate.parse(lerTexto(mensagem), formato);
+            } catch (DateTimeParseException e) {
                 System.out.println("Data inválida. ");
             }
-            
         }
-
     }
 
-    private static Genero lerGenero(){
+    private static Genero lerGenero() {
         while (true) {
-            try{
-                return Genero.valueOf(lerTexto("Gênero(MASCULINO, FEMININO, OUTRO):"). toUpperCase());
-            }catch(IllegalArgumentException e){
+            try {
+                return Genero.valueOf(lerTexto("Gênero (MASCULINO, FEMININO): ").toUpperCase());
+            } catch (IllegalArgumentException e) {
                 System.out.println("Gênero inválido. ");
             }
-            
         }
     }
-     private static Turno lerTurno() {
+
+    private static Turno lerTurno() {
         while (true) {
             try {
                 return Turno.valueOf(lerTexto("Turno (MANHA, TARDE, NOITE): ").toUpperCase());
@@ -283,4 +286,4 @@ public class Main {
             }
         }
     }
- }
+}

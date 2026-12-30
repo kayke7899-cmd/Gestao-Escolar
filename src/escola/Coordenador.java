@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class Coordenador extends Pessoa {
     private BigDecimal salario;
@@ -14,8 +15,8 @@ public class Coordenador extends Pessoa {
     private final List<Professor> professores = new ArrayList<>();
 
     public Coordenador(String nome, int idade, Genero genero, String endereco, String telefone,
-                       BigDecimal salario, LocalDate dataInicio, String areaCoordenada,
-                       String registroFuncional, Turno turno) {
+            BigDecimal salario, LocalDate dataInicio, String areaCoordenada,
+            String registroFuncional, Turno turno) {
         super(nome, idade, genero, endereco, telefone);
         this.salario = salario;
         this.dataInicio = dataInicio;
@@ -25,9 +26,6 @@ public class Coordenador extends Pessoa {
     }
 
     public void adicionarProfessor(Professor professor) {
-        if (professor == null) {
-            throw new IllegalArgumentException("Professor não pode ser nulo.");
-        }
         if (!professores.contains(professor)) {
             professores.add(professor);
         }
@@ -37,35 +35,40 @@ public class Coordenador extends Pessoa {
         professores.remove(professor);
     }
 
-    public List<Professor> listarProfessores() {
+    public List<Professor> getProfessores() {
         return List.copyOf(professores);
     }
-    
-    public BigDecimal getSalario() {
-        return salario;
-    }
-    public void setTurno(Turno turno) {
-        this.turno = turno;
-    }
+
     public void setSalario(BigDecimal salario) {
         this.salario = salario;
-    }
-    public Turno getTurno() {
-        return turno;
-    }
-    public LocalDate getDataInicio() {
-        return dataInicio;
-    }
-    public String getAreaCoordenada() {
-        return areaCoordenada;
     }
 
     public void setAreaCoordenada(String areaCoordenada) {
         this.areaCoordenada = areaCoordenada;
     }
 
+    public void setTurno(Turno turno) {
+        this.turno = turno;
+    }
+
+    public BigDecimal getSalario() {
+        return salario;
+    }
+
+    public LocalDate getDataInicio() {
+        return dataInicio;
+    }
+
+    public String getAreaCoordenada() {
+        return areaCoordenada;
+    }
+
     public String getRegistroFuncional() {
         return registroFuncional;
+    }
+
+    public Turno getTurno() {
+        return turno;
     }
 
     @Override
@@ -74,13 +77,27 @@ public class Coordenador extends Pessoa {
     }
 
     @Override
+    public boolean equals(Object o) {
+        if (this == o)
+            return true;
+        if (!(o instanceof Coordenador outro))
+            return false;
+        return Objects.equals(registroFuncional, outro.registroFuncional);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(registroFuncional);
+    }
+
+    @Override
     public String toString() {
         return super.toString()
-                + ", Registro: " + registroFuncional
-                + ", Área: " + areaCoordenada
-                + ", Início: " + dataInicio
                 + ", Salário: " + salario
+                + ", Data de início: " + dataInicio
+                + ", Área coordenada: " + areaCoordenada
                 + ", Turno: " + turno
-                + ", Professores: " + professores.size();
+                + ", Registro Funcional: " + registroFuncional
+                + ", Professores coordenados: " + professores.size();
     }
 }

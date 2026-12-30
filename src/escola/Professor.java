@@ -1,6 +1,7 @@
 package escola;
 
 import java.math.BigDecimal;
+import java.util.Objects;
 
 public class Professor extends Pessoa {
     private String disciplina;
@@ -60,6 +61,18 @@ public class Professor extends Pessoa {
     @Override
     public String papel() {
         return "Professor";
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Professor outro)) return false;
+        return Objects.equals(registroFuncional, outro.registroFuncional);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(registroFuncional);
     }
 
     @Override

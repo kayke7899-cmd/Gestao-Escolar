@@ -1,29 +1,40 @@
 package escola;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
+import escola.repository.AlunoRepository;
+import escola.repository.BibliotecarioRepository;
+import escola.repository.CoordenadorRepository;
+import escola.repository.DiretorRepository;
+import escola.repository.ProfessorRepository;
+
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 public class Escola {
-    private final Map<Integer, Aluno> alunos = new HashMap<>();
-    private final List<Professor> professores = new ArrayList<>();
-    private final List<Coordenador> coordenadores = new ArrayList<>();
-    private final List<Bibliotecario> bibliotecarios = new ArrayList<>();
-    private Diretor diretor;
+    private final AlunoRepository alunoRepository;
+    private final ProfessorRepository professorRepository;
+    private final CoordenadorRepository coordenadorRepository;
+    private final BibliotecarioRepository bibliotecarioRepository;
+    private final DiretorRepository diretorRepository;
+
+    public Escola(AlunoRepository alunoRepository,
+            ProfessorRepository professorRepository,
+            CoordenadorRepository coordenadorRepository,
+            BibliotecarioRepository bibliotecarioRepository,
+            DiretorRepository diretorRepository) {
+        this.alunoRepository = alunoRepository;
+        this.professorRepository = professorRepository;
+        this.coordenadorRepository = coordenadorRepository;
+        this.bibliotecarioRepository = bibliotecarioRepository;
+        this.diretorRepository = diretorRepository;
+    }
 
     // ---------- Alunos ----------
     public void matricular(Aluno aluno) {
-        if (alunos.containsKey(aluno.getMatricula())) {
-            throw new IllegalArgumentException("Matrícula já cadastrada: " + aluno.getMatricula());
-        }
-        alunos.put(aluno.getMatricula(), aluno);
+        alunoRepository.salvar(aluno);
     }
 
     public Optional<Aluno> buscarAlunoPorMatricula(int matricula) {
-        return Optional.ofNullable(alunos.get(matricula));
+        return alunoRepository.buscarPorMatricula(matricula);
     }
 
     public Aluno buscarAlunoOuFalhar(int matricula) {
@@ -32,24 +43,16 @@ public class Escola {
     }
 
     public List<Aluno> alunosDoCurso(String curso) {
-        return alunos.values().stream()
-                .filter(a -> a.getCurso().equalsIgnoreCase(curso))
-                .sorted(Comparator.comparing(Aluno::getNome))
-                .toList();
+        return alunoRepository.listarPorCurso(curso);
     }
 
     // ---------- Professores ----------
     public void contratar(Professor professor) {
-        if (buscarProfessor(professor.getRegistroFuncional()).isPresent()) {
-            throw new IllegalArgumentException("Registro já cadastrado: " + professor.getRegistroFuncional());
-        }
-        professores.add(professor);
+        professorRepository.salvar(professor);
     }
 
     public Optional<Professor> buscarProfessor(String registroFuncional) {
-        return professores.stream()
-                .filter(p -> p.getRegistroFuncional().equals(registroFuncional))
-                .findFirst();
+        return professorRepository.buscarPorRegistro(registroFuncional);
     }
 
     public Professor buscarProfessorOuFalhar(String registroFuncional) {
@@ -58,25 +61,17 @@ public class Escola {
     }
 
     public void demitirProfessor(String registroFuncional) {
-        Professor professor = buscarProfessorOuFalhar(registroFuncional);
-        professores.remove(professor);
-        for (Coordenador c : coordenadores) {
-            c.removerProfessor(professor);
-        }
+        buscarProfessorOuFalhar(registroFuncional);
+        professorRepository.excluirPorRegistro(registroFuncional);
     }
 
     // ---------- Coordenadores ----------
     public void adicionarCoordenador(Coordenador coordenador) {
-        if (buscarCoordenador(coordenador.getRegistroFuncional()).isPresent()) {
-            throw new IllegalArgumentException("Registro já cadastrado: " + coordenador.getRegistroFuncional());
-        }
-        coordenadores.add(coordenador);
+        coordenadorRepository.salvar(coordenador);
     }
 
     public Optional<Coordenador> buscarCoordenador(String registroFuncional) {
-        return coordenadores.stream()
-                .filter(c -> c.getRegistroFuncional().equals(registroFuncional))
-                .findFirst();
+        return coordenadorRepository.buscarPorRegistro(registroFuncional);
     }
 
     public Coordenador buscarCoordenadorOuFalhar(String registroFuncional) {
@@ -85,22 +80,21 @@ public class Escola {
     }
 
     public void demitirCoordenador(String registroFuncional) {
-        Coordenador coordenador = buscarCoordenadorOuFalhar(registroFuncional);
-        coordenadores.remove(coordenador);
+        buscarCoordenadorOuFalhar(registroFuncional);
+        coordenadorRepository.excluirPorRegistro(registroFuncional);
+    }
+
+    public void vincularProfessor(String registroCoordenador, String registroProfessor) {
+        coordenadorRepository.vincularProfessor(registroCoordenador, registroProfessor);
     }
 
     // ---------- Bibliotecários ----------
     public void contratarBibliotecario(Bibliotecario bibliotecario) {
-        if (buscarBibliotecario(bibliotecario.getRegistroFuncional()).isPresent()) {
-            throw new IllegalArgumentException("Registro já cadastrado: " + bibliotecario.getRegistroFuncional());
-        }
-        bibliotecarios.add(bibliotecario);
+        bibliotecarioRepository.salvar(bibliotecario);
     }
 
     public Optional<Bibliotecario> buscarBibliotecario(String registroFuncional) {
-        return bibliotecarios.stream()
-                .filter(b -> b.getRegistroFuncional().equals(registroFuncional))
-                .findFirst();
+        return bibliotecarioRepository.buscarPorRegistro(registroFuncional);
     }
 
     public Bibliotecario buscarBibliotecarioOuFalhar(String registroFuncional) {
@@ -109,36 +103,37 @@ public class Escola {
     }
 
     public void demitirBibliotecario(String registroFuncional) {
-        Bibliotecario bibliotecario = buscarBibliotecarioOuFalhar(registroFuncional);
-        bibliotecarios.remove(bibliotecario);
+        buscarBibliotecarioOuFalhar(registroFuncional);
+        bibliotecarioRepository.excluirPorRegistro(registroFuncional);
     }
 
     // ---------- Diretor ----------
     public void definirDiretor(Diretor diretor) {
-        this.diretor = diretor;
+        diretorRepository.definir(diretor);
     }
 
     public void demitirDiretor() {
-        if (diretor == null) {
-            throw new IllegalStateException("A escola não tem diretor definido.");
-        }
-        diretor = null;
+        diretorRepository.demitirAtual();
     }
 
     public Optional<Diretor> getDiretor() {
-        return Optional.ofNullable(diretor);
+        return diretorRepository.buscarAtual();
+    }
+
+    public Optional<Diretor> buscarDiretor(String registroFuncional) {
+        return diretorRepository.buscarAtualPorRegistro(registroFuncional);
     }
 
     // ---------- Listas ----------
     public List<Professor> getProfessores() {
-        return List.copyOf(professores);
+        return professorRepository.listar();
     }
 
     public List<Coordenador> getCoordenadores() {
-        return List.copyOf(coordenadores);
+        return coordenadorRepository.listar();
     }
 
     public List<Bibliotecario> getBibliotecarios() {
-        return List.copyOf(bibliotecarios);
+        return bibliotecarioRepository.listar();
     }
 }
